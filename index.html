@@ -398,29 +398,32 @@
     </div>
     <div class="contact-card">
       <h2 style="margin-bottom:20px;">Let's Work Together</h2>
-      <form id="contactForm">
+      <form id="contactForm" action="https://api.web3forms.com/submit" method="POST">
+        <input type="hidden" name="access_key" value="fdc7393b-ff78-450b-a9ff-df5e63ddef71" />
+        <input type="hidden" name="subject" value="New Portfolio Inquiry" />
         <div class="form-group">
           <label>Your Name *</label>
-          <input type="text" placeholder="Your Name" required />
+          <input type="text" name="name" placeholder="Your Name" required />
         </div>
         <div class="form-group">
           <label>Your Email *</label>
-          <input type="email" placeholder="Your Email" required />
+          <input type="email" name="email" placeholder="Your Email" required />
         </div>
         <div class="form-group">
           <label>Service Needed *</label>
-          <select required>
+          <select name="service" required>
             <option value="">Something in mind?</option>
-            <option value="web">Full Stack Web App</option>
-            <option value="portfolio">Portfolio / Landing Page</option>
-            <option value="reels">Python Animation / Reels</option>
+            <option value="Full Stack Web App">Full Stack Web App</option>
+            <option value="Portfolio / Landing Page">Portfolio / Landing Page</option>
+            <option value="Python Animation / Reels">Python Animation / Reels</option>
           </select>
         </div>
         <div class="form-group">
           <label>Explain Your Idea *</label>
-          <textarea rows="4" placeholder="Explain your idea..." required></textarea>
+          <textarea name="message" rows="4" placeholder="Explain your idea..." required></textarea>
         </div>
         <button type="submit" class="submit-btn">Send Message</button>
+        <p id="formStatus" style="margin-top:12px;color:#10e6b2;font-size:0.9rem;"></p>
       </form>
     </div>
   </section>
@@ -539,10 +542,29 @@
     document.getElementById('nextProj').addEventListener('click', () => { pIdx = (pIdx + 1) % projects.length; renderProj(); });
     document.getElementById('prevProj').addEventListener('click', () => { pIdx = (pIdx - 1 + projects.length) % projects.length; renderProj(); });
 
-    document.getElementById('contactForm').addEventListener('submit', (e) => {
+    const contactForm = document.getElementById('contactForm');
+    const formStatus = document.getElementById('formStatus');
+
+    contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      alert('Message sent!');
-      e.target.reset();
+      formStatus.textContent = 'Sending...';
+      const formData = new FormData(contactForm);
+
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          formStatus.textContent = 'Message sent! I will reply soon.';
+          contactForm.reset();
+        } else {
+          formStatus.textContent = 'Failed to send. Please try again.';
+        }
+      } catch {
+        formStatus.textContent = 'Network error. Please try again.';
+      }
     });
   </script>
 </body>
