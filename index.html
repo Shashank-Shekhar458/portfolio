@@ -20,7 +20,7 @@
       --btn-gradient: linear-gradient(90deg, #9b6bff 0%, #6d6dff 55%, #4f8cff 100%);
     }
 
-    * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
 
     body {
       font-family: 'Inter', sans-serif;
@@ -168,60 +168,13 @@
       font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
       transition: all 0.2s ease;
     }
     .cp-modal-btn:hover {
       background: var(--emerald);
       color: #020807;
-    }
-
-    /* CP Modal */
-    .cp-modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.82);
-      backdrop-filter: blur(6px);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      z-index: 2000;
-    }
-    .cp-modal-overlay.active { display: flex; }
-    .cp-modal-content {
-      background: #0b1110;
-      border: 1px solid rgba(16, 230, 178, 0.3);
-      border-radius: 16px;
-      max-width: 920px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 18px;
-      position: relative;
-    }
-    .cp-modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .cp-modal-header h3 { font-size: 1.15rem; color: #fff; }
-    .cp-modal-close {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-    .cp-modal-close:hover { background: rgba(16, 230, 178, 0.2); color: var(--emerald); }
-    .cp-modal-img {
-      width: 100%;
-      height: auto;
-      border-radius: 10px;
-      display: block;
     }
 
     /* Work */
@@ -360,20 +313,9 @@
         <div class="cp-metric"><strong id="lcRating">--</strong><span>LeetCode</span></div>
         <div class="cp-metric"><strong id="atRating">--</strong><span>AtCoder</span></div>
       </div>
-      <button type="button" class="cp-modal-btn" id="openCpModal">View CP Dashboard</button>
+      <a href="https://codolio.com/profile/ZpWRuhlIY" target="_blank" rel="noopener noreferrer" class="cp-modal-btn">View CP Dashboard</a>
     </div>
   </section>
-
-  <!-- CP Dashboard Modal -->
-  <div class="cp-modal-overlay" id="cpModal">
-    <div class="cp-modal-content">
-      <div class="cp-modal-header">
-        <h3>CP Profile Dashboard</h3>
-        <button type="button" class="cp-modal-close" id="closeCpModal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <img src="./asset/cp-prime.png" alt="CP Profile Dashboard" class="cp-modal-img" />
-    </div>
-  </div>
 
   <!-- Work -->
   <section id="work">
@@ -522,41 +464,51 @@
 
     // Auto-load CP ratings from GitHub Actions generated ratings.json
     const fallbackRatings = {
-  cf: 'Unrated',
-  cc: '1★',
-  lc: '1349',
-  at: '246'
-};
+      cf: 'Unrated',
+      cc: '1★',
+      lc: '1349',
+      at: '246'
+    };
 
-function setRatings(d) {
-  document.getElementById('cfRating').textContent = d.cf || '--';
-  document.getElementById('ccRating').textContent = d.cc || '--';
-  document.getElementById('lcRating').textContent = d.lc || '--';
-  document.getElementById('atRating').textContent = d.at || '--';
-}
+    function formatCodeChef(val) {
+      if (val === undefined || val === null || val === '') return fallbackRatings.cc;
+      const str = String(val).trim();
+      if (str.includes('★')) return str;
+      const num = Number(str);
+      if (!Number.isNaN(num)) {
+        if (num >= 2500) return '7★';
+        if (num >= 2200) return '6★';
+        if (num >= 2000) return '5★';
+        if (num >= 1800) return '4★';
+        if (num >= 1600) return '3★';
+        if (num >= 1400) return '2★';
+        return '1★';
+      }
+      return str;
+    }
 
-setRatings(fallbackRatings);
+    function formatRating(val, fallback) {
+      if (val === undefined || val === null) return fallback;
+      const str = String(val).trim();
+      if (!str || str.toLowerCase() === 'null' || str.toLowerCase() === 'none') return fallback;
+      return str;
+    }
 
-fetch('./ratings.json?v=' + Date.now())
-  .then((res) => (res.ok ? res.json() : null))
-  .then((data) => {
-    if (data) setRatings({ ...fallbackRatings, ...data });
-  })
-  .catch(() => {});
+    function setRatings(d) {
+      document.getElementById('cfRating').textContent = formatRating(d.cf, fallbackRatings.cf);
+      document.getElementById('ccRating').textContent = formatCodeChef(d.cc);
+      document.getElementById('lcRating').textContent = formatRating(d.lc, fallbackRatings.lc);
+      document.getElementById('atRating').textContent = formatRating(d.at, fallbackRatings.at);
+    }
 
-    // CP Dashboard Modal
-    const cpModal = document.getElementById('cpModal');
-    const openCpModal = document.getElementById('openCpModal');
-    const closeCpModal = document.getElementById('closeCpModal');
+    setRatings(fallbackRatings);
 
-    openCpModal.addEventListener('click', () => cpModal.classList.add('active'));
-    closeCpModal.addEventListener('click', () => cpModal.classList.remove('active'));
-    cpModal.addEventListener('click', (e) => {
-      if (e.target === cpModal) cpModal.classList.remove('active');
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') cpModal.classList.remove('active');
-    });
+    fetch('./ratings.json?v=' + Date.now())
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setRatings({ ...fallbackRatings, ...data });
+      })
+      .catch(() => {});
 
     const projects = [
       { title: 'CodeDaily', tag: 'FULL STACK • CP', headline: 'Daily Codeforces practice with streaks & leaderboards', desc: 'Automated 800–1900 problem sets, handle linking, streak tracking, and real-time vertical leaderboard.', img: './asset/img1.JPG', link: 'https://github.com/Shashank-Shekhar458' },
