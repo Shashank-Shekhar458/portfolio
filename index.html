@@ -308,10 +308,10 @@
 
     <div class="cp-strip">
       <div class="cp-metrics">
-        <div class="cp-metric"><strong id="cfRating">--</strong><span>Codeforces</span></div>
-        <div class="cp-metric"><strong id="ccRating">--</strong><span>CodeChef</span></div>
-        <div class="cp-metric"><strong id="lcRating">--</strong><span>LeetCode</span></div>
-        <div class="cp-metric"><strong id="atRating">--</strong><span>AtCoder</span></div>
+        <div class="cp-metric"><strong id="cfRating">--</strong><span>Codeforces (Max)</span></div>
+        <div class="cp-metric"><strong id="ccRating">--</strong><span>CodeChef (Max)</span></div>
+        <div class="cp-metric"><strong id="lcRating">--</strong><span>LeetCode (Max)</span></div>
+        <div class="cp-metric"><strong id="atRating">--</strong><span>AtCoder (Max)</span></div>
       </div>
       <a href="https://codolio.com/profile/ZpWRuhlIY" target="_blank" rel="noopener noreferrer" class="cp-modal-btn">View CP Dashboard</a>
     </div>
@@ -462,16 +462,29 @@
     const navDrawer = document.getElementById('navDrawer');
     menuToggle.addEventListener('click', () => navDrawer.classList.toggle('active'));
 
-    // Auto-load CP ratings from GitHub Actions generated ratings.json
-    const fallbackRatings = {
+    // Auto-load CP max/highest ratings from GitHub Actions generated ratings.json
+    const fallbackMaxRatings = {
       cf: 'Unrated',
       cc: '1★',
       lc: '1349',
       at: '246'
     };
 
-    function formatCodeChef(val) {
-      if (val === undefined || val === null || val === '') return fallbackRatings.cc;
+    function pickMaxValue(d, keys, fallback) {
+      for (const k of keys) {
+        const val = d[k];
+        if (val !== undefined && val !== null) {
+          const str = String(val).trim();
+          if (str && str.toLowerCase() !== 'null' && str.toLowerCase() !== 'none') {
+            return str;
+          }
+        }
+      }
+      return fallback;
+    }
+
+    function formatCodeChefMax(val) {
+      if (val === undefined || val === null || val === '') return fallbackMaxRatings.cc;
       const str = String(val).trim();
       if (str.includes('★')) return str;
       const num = Number(str);
@@ -487,26 +500,24 @@
       return str;
     }
 
-    function formatRating(val, fallback) {
-      if (val === undefined || val === null) return fallback;
-      const str = String(val).trim();
-      if (!str || str.toLowerCase() === 'null' || str.toLowerCase() === 'none') return fallback;
-      return str;
+    function setMaxRatings(d = {}) {
+      const cfVal = pickMaxValue(d, ['cfMax', 'cf_max', 'codeforcesMax', 'maxCf', 'cf'], fallbackMaxRatings.cf);
+      const ccVal = pickMaxValue(d, ['ccMax', 'cc_max', 'codechefMax', 'maxCc', 'cc'], fallbackMaxRatings.cc);
+      const lcVal = pickMaxValue(d, ['lcMax', 'lc_max', 'leetcodeMax', 'maxLc', 'lc'], fallbackMaxRatings.lc);
+      const atVal = pickMaxValue(d, ['atMax', 'at_max', 'atcoderMax', 'maxAt', 'at'], fallbackMaxRatings.at);
+
+      document.getElementById('cfRating').textContent = cfVal;
+      document.getElementById('ccRating').textContent = formatCodeChefMax(ccVal);
+      document.getElementById('lcRating').textContent = lcVal;
+      document.getElementById('atRating').textContent = atVal;
     }
 
-    function setRatings(d) {
-      document.getElementById('cfRating').textContent = formatRating(d.cf, fallbackRatings.cf);
-      document.getElementById('ccRating').textContent = formatCodeChef(d.cc);
-      document.getElementById('lcRating').textContent = formatRating(d.lc, fallbackRatings.lc);
-      document.getElementById('atRating').textContent = formatRating(d.at, fallbackRatings.at);
-    }
-
-    setRatings(fallbackRatings);
+    setMaxRatings(fallbackMaxRatings);
 
     fetch('./ratings.json?v=' + Date.now())
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data) setRatings({ ...fallbackRatings, ...data });
+        if (data) setMaxRatings(data);
       })
       .catch(() => {});
 
