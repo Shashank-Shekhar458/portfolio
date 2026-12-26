@@ -2,31 +2,35 @@ name: Update CP Ratings
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update:
+  update-ratings:
     runs-on: ubuntu-latest
     steps:
-        - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-        - name: Setup Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-        - name: Fetch ratings
+      - name: Fetch latest CP ratings
         run: python scripts/fetch_ratings.py
 
-        - name: Commit updated ratings.json
+      - name: Commit and push ratings.json
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ratings.json
-          git diff --cached --quiet || git commit -m "chore: update CP ratings"
-          git push
+          if git diff --staged --quiet; then
+            echo "No changes to ratings.json"
+          else
+            git commit -m "chore: update ratings.json"
+            git push
+          fi
